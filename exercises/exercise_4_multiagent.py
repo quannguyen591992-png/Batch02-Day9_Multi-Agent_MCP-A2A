@@ -28,11 +28,11 @@ class State(TypedDict):
     law_analysis: Annotated[str, _last_wins]
     tax_analysis: Annotated[str, _last_wins]
     compliance_analysis: Annotated[str, _last_wins]
-    privacy_analysis: Annotated[str, _last_wins]  # TODO: Thêm field mới
+    privacy_analysis: Annotated[str, _last_wins]
     final_response: str
 
 
-def law_agent(state: State) -> dict:
+async def law_agent(state: State) -> dict:
     """Agent phân tích pháp lý tổng quát."""
     llm = get_llm()
     prompt = f"""Bạn là chuyên gia pháp lý. Phân tích câu hỏi sau:
@@ -41,7 +41,7 @@ def law_agent(state: State) -> dict:
 
 Tập trung vào: hợp đồng, trách nhiệm dân sự, quyền và nghĩa vụ pháp lý."""
     
-    response = llm.invoke([HumanMessage(content=prompt)])
+    response = await llm.ainvoke([HumanMessage(content=prompt)])
     return {"law_analysis": response.content}
 
 
@@ -50,21 +50,19 @@ def check_routing(state: State) -> list[Send]:
     question_lower = state["question"].lower()
     tasks = []
     
-    # TODO: Thêm logic routing cho privacy_agent
-    # Gợi ý: kiểm tra keywords như "data", "privacy", "gdpr", "dữ liệu"
-    
     if any(kw in question_lower for kw in ["tax", "irs", "thuế"]):
         tasks.append(Send("tax_agent", state))
     
     if any(kw in question_lower for kw in ["compliance", "sec", "regulation"]):
         tasks.append(Send("compliance_agent", state))
     
-    # YOUR CODE HERE: thêm điều kiện cho privacy_agent
+    if any(kw in question_lower for kw in ["data", "privacy", "gdpr", "dữ liệu"]):
+        tasks.append(Send("privacy_agent", state))
     
     return tasks if tasks else [Send("aggregate_results", state)]
 
 
-def tax_agent(state: State) -> dict:
+async def tax_agent(state: State) -> dict:
     """Agent chuyên về thuế."""
     llm = get_llm()
     prompt = f"""Bạn là chuyên gia thuế. Phân tích khía cạnh thuế trong câu hỏi:
@@ -74,11 +72,11 @@ Phân tích pháp lý: {state.get('law_analysis', 'N/A')}
 
 Tập trung: IRS, tax evasion, penalties, FBAR, FATCA."""
     
-    response = llm.invoke([HumanMessage(content=prompt)])
+    response = await llm.ainvoke([HumanMessage(content=prompt)])
     return {"tax_analysis": response.content}
 
 
-def compliance_agent(state: State) -> dict:
+async def compliance_agent(state: State) -> dict:
     """Agent chuyên về compliance."""
     llm = get_llm()
     prompt = f"""Bạn là chuyên gia compliance. Phân tích khía cạnh tuân thủ:
@@ -88,20 +86,26 @@ Phân tích pháp lý: {state.get('law_analysis', 'N/A')}
 
 Tập trung: SEC, SOX, FCPA, AML, regulatory violations."""
     
-    response = llm.invoke([HumanMessage(content=prompt)])
+    response = await llm.ainvoke([HumanMessage(content=prompt)])
     return {"compliance_analysis": response.content}
 
 
-# TODO: Implement privacy_agent
-def privacy_agent(state: State) -> dict:
+async def privacy_agent(state: State) -> dict:
     """Agent chuyên về bảo vệ dữ liệu cá nhân và GDPR."""
-    # YOUR CODE HERE
-    # Gợi ý: tương tự tax_agent và compliance_agent
-    # Tập trung: GDPR, data protection, privacy rights, data breach
-    pass
+    llm = get_llm()
+    prompt = f"""Bạn là chuyên gia về GDPR và luật bảo vệ dữ liệu cá nhân.
+
+Câu hỏi: {state['question']}
+Phân tích pháp lý: {state.get('law_analysis', 'N/A')}
+
+Phân tích nghĩa vụ bảo vệ dữ liệu, quyền riêng tư, thông báo vi phạm dữ liệu
+và các chế tài có thể áp dụng."""
+
+    response = await llm.ainvoke([HumanMessage(content=prompt)])
+    return {"privacy_analysis": response.content}
 
 
-def aggregate_results(state: State) -> dict:
+async def aggregate_results(state: State) -> dict:
     """Tổng hợp kết quả từ tất cả agents."""
     llm = get_llm()
     
@@ -112,7 +116,8 @@ def aggregate_results(state: State) -> dict:
         sections.append(f"💰 PHÂN TÍCH THUẾ:\n{state['tax_analysis']}")
     if state.get("compliance_analysis"):
         sections.append(f"✅ PHÂN TÍCH TUÂN THỦ:\n{state['compliance_analysis']}")
-    # TODO: Thêm privacy_analysis vào sections
+    if state.get("privacy_analysis"):
+        sections.append(f"🔐 PHÂN TÍCH QUYỀN RIÊNG TƯ:\n{state['privacy_analysis']}")
     
     combined = "\n\n".join(sections)
     
@@ -124,7 +129,7 @@ Câu hỏi gốc: {state['question']}
 
 Hãy tạo một báo cáo ngắn gọn, có cấu trúc rõ ràng."""
     
-    response = llm.invoke([HumanMessage(content=prompt)])
+    response = await llm.ainvoke([HumanMessage(content=prompt)])
     return {"final_response": response.content}
 
 
@@ -134,19 +139,21 @@ def build_graph() -> StateGraph:
     
     # Add nodes
     graph.add_node("law_agent", law_agent)
-    graph.add_node("check_routing", check_routing)
     graph.add_node("tax_agent", tax_agent)
     graph.add_node("compliance_agent", compliance_agent)
-    # TODO: Thêm privacy_agent node
+    graph.add_node("privacy_agent", privacy_agent)
     graph.add_node("aggregate_results", aggregate_results)
     
     # Define edges
     graph.add_edge(START, "law_agent")
-    graph.add_edge("law_agent", "check_routing")
-    graph.add_conditional_edges("check_routing", lambda x: x)
+    graph.add_conditional_edges(
+        "law_agent",
+        check_routing,
+        ["tax_agent", "compliance_agent", "privacy_agent", "aggregate_results"],
+    )
     graph.add_edge("tax_agent", "aggregate_results")
     graph.add_edge("compliance_agent", "aggregate_results")
-    # TODO: Thêm edge từ privacy_agent đến aggregate_results
+    graph.add_edge("privacy_agent", "aggregate_results")
     graph.add_edge("aggregate_results", END)
     
     return graph.compile()

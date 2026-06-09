@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import Annotated, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
-from langgraph.constants import Send
 from langgraph.graph import END, StateGraph
+from langgraph.types import Send
 
 from common.llm import get_llm
 
@@ -78,6 +79,37 @@ async def check_routing(state: LawState) -> dict:
     if depth >= MAX_DELEGATION_DEPTH:
         logger.info("Max delegation depth reached (%d); skipping sub-agents", depth)
         return {"needs_tax": False, "needs_compliance": False}
+
+    if os.getenv("LAW_ROUTING_MODE", "llm").lower() == "keyword":
+        question = state["question"].lower()
+        needs_tax = any(
+            keyword in question
+            for keyword in ("tax", "irs", "thuế", "fbar", "fatca", "offshore")
+        )
+        needs_compliance = any(
+            keyword in question
+            for keyword in (
+                "compliance",
+                "regulation",
+                "regulatory",
+                "sec",
+                "sox",
+                "aml",
+                "fcpa",
+                "privacy",
+                "gdpr",
+                "data",
+            )
+        )
+        logger.info(
+            "Keyword routing decision: needs_tax=%s needs_compliance=%s",
+            needs_tax,
+            needs_compliance,
+        )
+        return {
+            "needs_tax": needs_tax,
+            "needs_compliance": needs_compliance,
+        }
 
     llm = get_llm()
     messages = [

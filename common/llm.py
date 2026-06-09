@@ -1,18 +1,24 @@
-"""Shared LLM factory for all agents.
-
-Uses OpenRouter as an OpenAI-compatible API, so any provider's model
-can be selected via the OPENROUTER_MODEL env var.
-"""
+"""Shared Gemini LLM factory for all agents."""
 
 import os
 
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 
 
-def get_llm() -> ChatOpenAI:
-    """Return a ChatOpenAI client pointed at OpenRouter."""
-    return ChatOpenAI(
-        model=os.getenv("OPENROUTER_MODEL", "anthropic/claude-sonnet-4-5"),
-        openai_api_key=os.getenv("OPENROUTER_API_KEY"),
-        openai_api_base="https://openrouter.ai/api/v1",
+def get_llm() -> ChatGoogleGenerativeAI:
+    """Return a Gemini chat model shared by every stage and agent."""
+    api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not api_key:
+        raise RuntimeError(
+            "Missing Gemini API key. Set GEMINI_API_KEY in the .env file."
+        )
+
+    return ChatGoogleGenerativeAI(
+        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash-lite"),
+        google_api_key=api_key,
+        temperature=0.3,
+        thinking_budget=0,
+        output_version="v0",
+        retries=2,
+        request_timeout=60,
     )

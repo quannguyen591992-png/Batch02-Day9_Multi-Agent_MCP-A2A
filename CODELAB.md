@@ -18,7 +18,7 @@ Sau khi hoàn thành codelab này, bạn sẽ:
 ### Yêu Cầu Hệ Thống
 - Python 3.11 trở lên
 - [uv](https://docs.astral.sh/uv/) package manager
-- API key từ [OpenRouter](https://openrouter.ai)
+- API key từ [Google AI Studio](https://aistudio.google.com/app/apikey)
 
 ### Cài Đặt
 
@@ -32,7 +32,7 @@ uv sync
 
 # Cấu hình environment
 cp .env.example .env
-# Sửa file .env, thêm OPENROUTER_API_KEY của bạn
+# Sửa file .env, thêm GEMINI_API_KEY của bạn
 ```
 
 ---
@@ -411,7 +411,7 @@ Tích hợp LangSmith hoặc Prometheus để monitor agent performance.
 
 - [LangGraph Documentation](https://langchain-ai.github.io/langgraph/)
 - [A2A Protocol Spec](https://github.com/google/A2A)
-- [OpenRouter API](https://openrouter.ai/docs)
+- [Gemini API](https://ai.google.dev/gemini-api/docs)
 - Architecture diagrams: `docs/*.svg`
 
 ## Hỗ Trợ
@@ -428,5 +428,9 @@ Nếu gặp vấn đề:
 Sau khi chạy full Stage 5 (test_client.py) trả lời 2 câu hỏi:
 - Latency (Tổng thời gian trả lời 1 câu hỏi của hệ thống) là bao nhiêu giây?
 - Đề xuất phương án giảm latency và demo + show thời gian xử lý đã giảm được khi apply phương án?
+
+Repo hỗ trợ đo latency trực tiếp trong `test_client.py`. Để demo phương án giảm
+một lượt gọi LLM dùng cho routing, chạy baseline với `LAW_ROUTING_MODE=llm`, sau
+đó đổi thành `LAW_ROUTING_MODE=keyword`, restart các services và chạy lại.
 
 **Chúc các bạn học tốt! 🚀**

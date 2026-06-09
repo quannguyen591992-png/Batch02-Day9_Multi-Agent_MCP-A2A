@@ -81,6 +81,16 @@ LEGAL_KNOWLEDGE = [
             "public interest (Winter v. Natural Resources Defense Council, 2008)."
         ),
     },
+    {
+        "id": "labor_law",
+        "keywords": ["lao động", "sa thải", "hợp đồng lao động", "labor", "termination"],
+        "text": (
+            "Theo Bộ luật Lao động Việt Nam 2019, người sử dụng lao động có thể "
+            "đơn phương chấm dứt hợp đồng trong một số trường hợp luật định, bao gồm "
+            "người lao động thường xuyên không hoàn thành công việc, thời gian điều trị "
+            "ốm đau kéo dài, thiên tai hoặc hỏa hoạn, và khi đủ tuổi nghỉ hưu."
+        ),
+    },
 ]
 
 
@@ -135,7 +145,22 @@ def calculate_damages(breach_type: str, contract_value: float) -> str:
     )
 
 
-TOOLS = [search_legal_database, calculate_damages]
+@tool
+def check_statute_of_limitations(case_type: str) -> str:
+    """Check the statute of limitations for a case type."""
+    limits = {
+        "contract": "4 years (UCC § 2-725)",
+        "hợp đồng": "4 years (UCC § 2-725)",
+        "vi phạm hợp đồng": "4 years (UCC § 2-725)",
+        "tort": "2-3 years depending on the state",
+        "bồi thường ngoài hợp đồng": "2-3 years depending on the state",
+        "property": "5 years",
+        "tài sản": "5 years",
+    }
+    return limits.get(case_type.lower(), "Unknown limitation period")
+
+
+TOOLS = [search_legal_database, calculate_damages, check_statute_of_limitations]
 
 QUESTION = "What are the legal consequences if a company breaches a non-disclosure agreement?"
 

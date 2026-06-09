@@ -64,7 +64,7 @@ User question
 | Layer | Choice |
 |---|---|
 | Agent framework | [LangGraph](https://langchain-ai.github.io/langgraph/) |
-| LLM provider | Any model via [OpenRouter](https://openrouter.ai) (OpenAI-compatible API) |
+| LLM provider | [Google Gemini API](https://ai.google.dev/gemini-api/docs) |
 | A2A transport | [a2a-sdk](https://pypi.org/project/a2a-sdk/) |
 | Registry | FastAPI + in-memory store |
 | Package manager | [uv](https://docs.astral.sh/uv/) |
@@ -107,7 +107,7 @@ Tổng kết & Q&A (15 phút)
 
 - Python 3.11+
 - [uv](https://docs.astral.sh/uv/) package manager
-- An [OpenRouter](https://openrouter.ai) API key
+- A [Gemini API](https://aistudio.google.com/app/apikey) key
 
 ### Setup
 
@@ -119,7 +119,7 @@ uv sync
 
 # Configure environment
 cp .env.example .env
-# Edit .env with your OpenRouter API key
+# Edit .env with your Gemini API key
 ```
 
 ### Run the Full System (Stage 5)
@@ -131,6 +131,17 @@ cp .env.example .env
 # In another terminal, send a test question
 uv run python test_client.py
 ```
+
+### Run the Stage 5 Web Interface
+
+After starting the Stage 5 services, run:
+
+```bash
+python -m web_ui
+```
+
+Open `http://localhost:8080` to submit questions, view service health, follow the
+workflow, and inspect end-to-end latency.
 
 ### Run Individual Stage Demos
 
@@ -167,7 +178,7 @@ legal_multiagent/
 ├── .env.example               # Required environment variables
 │
 ├── common/                    # Shared utilities
-│   ├── llm.py                 # get_llm() → ChatOpenAI via OpenRouter
+│   ├── llm.py                 # Shared ChatGoogleGenerativeAI factory
 │   ├── a2a_client.py          # delegate() — A2A message sending
 │   └── registry_client.py     # discover() / register() — Registry API
 │
@@ -195,11 +206,11 @@ Each agent module follows the same structure:
 
 | Environment Variable | Description | Default |
 |---|---|---|
-| `OPENROUTER_API_KEY` | Your OpenRouter API key | (required) |
-| `OPENROUTER_MODEL` | Model identifier | `anthropic/claude-sonnet-4-5` |
+| `GEMINI_API_KEY` | Your Gemini API key | (required) |
+| `GEMINI_MODEL` | Gemini model identifier | `gemini-2.5-flash-lite` |
 | `REGISTRY_URL` | Registry service URL | `http://localhost:10000` |
 
-The model is swappable to any OpenRouter-supported model (e.g., `openai/gpt-4o`, `google/gemini-2.0-flash`).
+The Gemini model can be changed through `GEMINI_MODEL`.
 
 ## Documentation Diagrams
 

@@ -6,6 +6,7 @@ Sends a legal question to the Customer Agent and prints the response.
 import asyncio
 import os
 import sys
+from time import perf_counter
 
 import httpx
 from dotenv import load_dotenv
@@ -61,7 +62,9 @@ async def main() -> None:
         )
 
         print("Sending request (this may take 30-60s while agents chain)...\n")
+        started_at = perf_counter()
         response = await client.send_message(request)
+        elapsed_seconds = perf_counter() - started_at
 
         # Parse response
         result_text = ""
@@ -91,6 +94,8 @@ async def main() -> None:
         else:
             print("No text response received. Raw response:")
             print(response)
+
+        print(f"\nTOTAL LATENCY: {elapsed_seconds:.2f} seconds")
 
 
 if __name__ == "__main__":

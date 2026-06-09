@@ -9,7 +9,7 @@ uv sync
 
 # Copy environment file
 cp .env.example .env
-# Sau đó sửa .env, thêm OPENROUTER_API_KEY
+# Sau đó sửa .env, thêm GEMINI_API_KEY
 ```
 
 ### Chạy Stages (Standalone)
@@ -152,9 +152,7 @@ response = await client.send_message(request)
 # Xem biến môi trường
 cat .env
 
-# Test API key
-curl https://openrouter.ai/api/v1/models \
-  -H "Authorization: Bearer YOUR_KEY_HERE"
+# Gemini API key được đọc từ GEMINI_API_KEY trong file .env
 ```
 
 ### Check Ports
@@ -185,7 +183,7 @@ grep "trace_id" <log_output>
 
 **"API key invalid"**
 - Check `.env` file có đúng key không
-- Key phải bắt đầu bằng `sk-or-v1-...`
+- Đảm bảo biến `GEMINI_API_KEY` đã được cấu hình
 
 **"Module not found"**
 - Chưa cài dependencies: `uv sync`
@@ -296,7 +294,7 @@ Tax Agent    Compliance Agent
 
 - **LangGraph Docs**: https://langchain-ai.github.io/langgraph/
 - **A2A Protocol**: https://github.com/google/A2A
-- **OpenRouter**: https://openrouter.ai/docs
+- **Gemini API**: https://ai.google.dev/gemini-api/docs
 - **Python Type Hints**: https://docs.python.org/3/library/typing.html
 
 ---
